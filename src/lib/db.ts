@@ -6,8 +6,8 @@ function createPrismaClient() {
   const connectionString = process.env.DATABASE_URL!;
   const pool = new pg.Pool({
     connectionString,
-    max: 5,
-    ssl: connectionString.includes("supabase") ? { rejectUnauthorized: false } : undefined,
+    max: 3,
+    ssl: { rejectUnauthorized: false },
   });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
