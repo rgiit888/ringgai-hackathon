@@ -26,6 +26,8 @@ export async function initiateFollowUpCall(params: InitiateCallParams) {
       agent_id: process.env.RINGG_OUTBOUND_AGENT_ID,
       from_number_id: process.env.RINGG_FROM_NUMBER_ID,
       custom_args_values: {
+        callee_name: params.patient.name,
+        mobile_number: params.patient.phone,
         patient_name: params.patient.name,
         doctor_name: params.doctor.name,
         language: params.patient.language,

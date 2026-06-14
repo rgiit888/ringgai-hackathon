@@ -34,7 +34,7 @@ model Patient {
   id             String    @id @default(cuid())
   clinicId       String
   name           String
-  phone          String    @unique
+  phone          String
   language       String    @default("English")
   consentGivenAt DateTime?
   createdAt      DateTime  @default(now())

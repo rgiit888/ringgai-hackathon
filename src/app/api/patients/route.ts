@@ -63,31 +63,15 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    const patient = await db.patient.create({
-      data: {
-        name,
-        phone,
-        language: language || "English",
-        consentGivenAt: new Date(),
-        clinic: { connect: { id: clinicId } },
-      },
-    });
+  const patient = await db.patient.create({
+    data: {
+      name,
+      phone,
+      language: language || "English",
+      consentGivenAt: new Date(),
+      clinic: { connect: { id: clinicId } },
+    },
+  });
 
-    return NextResponse.json(patient, { status: 201 });
-  } catch (error: unknown) {
-    // Handle unique constraint violation (phone already exists)
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      return NextResponse.json(
-        { error: "A patient with this phone number already exists" },
-        { status: 409 }
-      );
-    }
-    throw error;
-  }
+  return NextResponse.json(patient, { status: 201 });
 }
