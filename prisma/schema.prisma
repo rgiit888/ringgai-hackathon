@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Clinic {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  timezone  String   @default("Asia/Kolkata")
+  createdAt DateTime @default(now())
+
+  doctors  Doctor[]
+  patients Patient[]
+}
+
+model Doctor {
+  id       String  @id @default(cuid())
+  clinicId String
+  name     String
+  phone    String?
+
+  clinic        Clinic         @relation(fields: [clinicId], references: [id])
+  prescriptions Prescription[]
+
+  @@index([clinicId])
+}
+
+model Patient {
+  id             String    @id @default(cuid())
+  clinicId       String
+  name           String
+  phone          String    @unique
+  language       String    @default("English")
+  consentGivenAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  clinic        Clinic         @relation(fields: [clinicId], references: [id])
+  prescriptions Prescription[]
+  followUpCalls FollowUpCall[]
+  inboundCalls  InboundCall[]
+  appointments  Appointment[]
+  alerts        Alert[]
+
+  @@index([clinicId])
+  @@index([phone])
+}
+
+model Prescription {
+  id        String   @id @default(cuid())
+  patientId String
+  doctorId  String
+  notes     String?
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  patient     Patient      @relation(fields: [patientId], references: [id])
+  doctor      Doctor       @relation(fields: [doctorId], references: [id])
+  medications Medication[]
+
+  @@index([patientId])
+  @@index([doctorId])
+}
+
+model Medication {
+  id              String @id @default(cuid())
+  prescriptionId  String
+  name            String
+  dose            String
+  frequency       String
+  durationDays    Int
+  foodInstruction String
+
+  prescription Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  @@index([prescriptionId])
+}
+
+model FollowUpCall {
+  id           String    @id @default(cuid())
+  patientId    String
+  scheduledFor DateTime
+  status       String    @default("pending")
+  ringgCallId  String?   @unique
+  transcript   String?
+  audioUrl     String?
+  duration     Int?
+  createdAt    DateTime  @default(now())
+  completedAt  DateTime?
+
+  patient Patient  @relation(fields: [patientId], references: [id])
+  signals Signal[]
+
+  @@index([patientId])
+  @@index([status])
+  @@index([scheduledFor])
+}
+
+model InboundCall {
+  id          String   @id @default(cuid())
+  patientId   String?
+  ringgCallId String?  @unique
+  startedAt   DateTime @default(now())
+  intent      String?
+  transcript  String?
+  resolution  String?
+  fromNumber  String?
+
+  patient Patient? @relation(fields: [patientId], references: [id])
+  signals Signal[]
+
+  @@index([patientId])
+  @@index([fromNumber])
+}
+
+model Signal {
+  id             String  @id @default(cuid())
+  followUpCallId String?
+  inboundCallId  String?
+  type           String
+  status         String
+  evidenceQuote  String
+  medicationName String?
+  createdAt      DateTime @default(now())
+
+  followUpCall FollowUpCall? @relation(fields: [followUpCallId], references: [id])
+  inboundCall  InboundCall?  @relation(fields: [inboundCallId], references: [id])
+
+  @@index([followUpCallId])
+  @@index([inboundCallId])
+  @@index([status])
+}
+
+model Appointment {
+  id        String   @id @default(cuid())
+  patientId String
+  slot      DateTime
+  status    String   @default("booked")
+  source    String   @default("staff")
+  notes     String?
+  createdAt DateTime @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([slot])
+}
+
+model Alert {
+  id             String    @id @default(cuid())
+  patientId      String
+  callId         String?
+  severity       String
+  message        String
+  acknowledgedAt DateTime?
+  createdAt      DateTime  @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([severity])
+}
