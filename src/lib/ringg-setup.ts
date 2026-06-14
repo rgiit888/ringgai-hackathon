@@ -3,7 +3,7 @@ const RINGG_KEY = process.env.RINGG_API_KEY!;
 
 const headers = {
   "Content-Type": "application/json",
-  "X-API-KEY": RINGG_KEY,
+  "x-api-key": RINGG_KEY,
 };
 
 export async function getVoices(language: string = "hi-IN") {
@@ -122,7 +122,7 @@ export async function attachInboundNumber(agentId: string, numberId: string) {
     body: JSON.stringify({
       operation: "attach_inbound_number",
       agent_id: agentId,
-      from_number_id: numberId,
+      number_id: numberId,
     }),
   });
   return res.json();
@@ -133,13 +133,19 @@ export async function setupWebhook(agentId: string, callbackUrl: string) {
     method: "PATCH",
     headers,
     body: JSON.stringify({
-      operation: "edit_event_subscriptions",
+      operation: "edit_post_call_tools",
       agent_id: agentId,
-      callback_url: callbackUrl,
-      events: ["all_processing_completed"],
-      headers: {
-        "X-Webhook-Secret": process.env.WEBHOOK_SECRET || "",
-      },
+      tool_type: "API_TOOL",
+      tools: [
+        {
+          name: "call_complete_webhook",
+          config: {
+            url: callbackUrl,
+            method: "POST",
+            description: "Send call completion data to our server",
+          },
+        },
+      ],
     }),
   });
   return res.json();
@@ -150,50 +156,34 @@ export async function configureAgentTools(agentId: string, webhookBaseUrl: strin
     method: "PATCH",
     headers,
     body: JSON.stringify({
-      operation: "edit_api_settings",
+      operation: "edit_on_call_tools",
       agent_id: agentId,
+      tool_type: "API_TOOL",
       tools: [
         {
           name: "patient_lookup",
-          tool_type: "api",
           config: {
             url: `${webhookBaseUrl}/api/agent/patient-lookup`,
             method: "GET",
             description:
               "Look up a patient by their phone number to get their prescription details and available appointment slots.",
-            parameters: {
-              phone: {
-                type: "string",
-                description: "Patient phone number in E.164 format (e.g. +919876543210)",
-                required: true,
-              },
-            },
+            query: [
+              { key: "phone", value: "{{caller_number}}", description: "The caller phone number" },
+            ],
           },
         },
         {
           name: "book_appointment",
-          tool_type: "api",
           config: {
             url: `${webhookBaseUrl}/api/agent/book-appointment`,
             method: "POST",
-            description: "Book or reschedule an appointment for the patient.",
-            parameters: {
-              patient_phone: {
-                type: "string",
-                description: "Patient phone number",
-                required: true,
-              },
-              slot: {
-                type: "string",
-                description: "Appointment slot datetime (e.g. '2026-06-20 10:00')",
-                required: true,
-              },
-              type: {
-                type: "string",
-                description: "Appointment type: follow_up or checkup",
-                required: false,
-              },
-            },
+            description: "Book an appointment for the patient.",
+            headers: [{ key: "Content-Type", value: "application/json" }],
+            body: [
+              { key: "phone", value: "{{caller_number}}", description: "Patient phone number" },
+              { key: "slot", value: "", description: "Appointment date and time (e.g. 2026-06-20 10:00)" },
+              { key: "reason", value: "", description: "Reason for visit" },
+            ],
           },
         },
       ],

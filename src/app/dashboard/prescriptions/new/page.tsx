@@ -7,14 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Loader2, Pill } from "lucide-react";
+import Link from "next/link";
 
 interface MedicationRow {
   id: string;
@@ -31,14 +25,20 @@ function createEmptyMedication(): MedicationRow {
     name: "",
     dose: "",
     frequency: "once daily",
-    durationDays: "",
+    durationDays: "30",
     foodInstruction: "after food",
   };
 }
 
 export default function NewPrescriptionPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-center text-gray-500">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="p-8 text-center text-gray-500">
+          <Loader2 className="size-5 animate-spin mx-auto" />
+        </div>
+      }
+    >
       <PrescriptionForm />
     </Suspense>
   );
@@ -49,6 +49,7 @@ function PrescriptionForm() {
   const searchParams = useSearchParams();
   const patientId = searchParams.get("patientId") || "";
 
+  const [patientName, setPatientName] = useState("");
   const [doctorId, setDoctorId] = useState("");
   const [notes, setNotes] = useState("");
   const [medications, setMedications] = useState<MedicationRow[]>([
@@ -66,7 +67,14 @@ function PrescriptionForm() {
         }
       })
       .catch(() => {});
-  }, []);
+
+    if (patientId) {
+      fetch(`/api/patients/${patientId}`)
+        .then((r) => r.json())
+        .then((p) => setPatientName(p.name || ""))
+        .catch(() => {});
+    }
+  }, [patientId]);
 
   function addMedication() {
     setMedications([...medications, createEmptyMedication()]);
@@ -77,11 +85,7 @@ function PrescriptionForm() {
     setMedications(medications.filter((m) => m.id !== id));
   }
 
-  function updateMedication(
-    id: string,
-    field: keyof MedicationRow,
-    value: string
-  ) {
+  function updateMedication(id: string, field: keyof MedicationRow, value: string) {
     setMedications(
       medications.map((m) => (m.id === id ? { ...m, [field]: value } : m))
     );
@@ -137,161 +141,145 @@ function PrescriptionForm() {
 
   return (
     <div className="max-w-3xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">
-        New Prescription
-      </h1>
+      <Link
+        href={patientId ? `/dashboard/patients/${patientId}` : "/dashboard"}
+        className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 mb-4 transition-colors"
+      >
+        <ArrowLeft className="size-4" />
+        Back
+      </Link>
+
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">New Prescription</h1>
+        {patientName && (
+          <p className="text-sm text-gray-500 mt-1">
+            For <span className="font-medium text-gray-700">{patientName}</span>
+          </p>
+        )}
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {error && (
-          <div className="rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
+          <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-700">
             {error}
           </div>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Prescription Details</CardTitle>
+        {/* Notes */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Notes</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="patientId">Patient ID</Label>
-              <Input
-                id="patientId"
-                value={patientId}
-                disabled
-                className="bg-gray-50"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="notes">Notes (optional)</Label>
-              <Textarea
-                id="notes"
-                placeholder="Any special instructions or notes..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-              />
-            </div>
+          <CardContent>
+            <Textarea
+              placeholder="Any special instructions or observations... (optional)"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              className="resize-none"
+            />
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
+        {/* Medications */}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle>Medications</CardTitle>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Pill className="size-4 text-green-600" />
+                Medications
+              </CardTitle>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={addMedication}
+                className="gap-1.5"
               >
-                <Plus className="size-4" data-icon="inline-start" />
-                Add Medication
+                <Plus className="size-3.5" />
+                Add
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-4">
             {medications.map((med, index) => (
               <div
                 key={med.id}
-                className="relative rounded-lg border border-gray-200 p-4 space-y-4"
+                className="relative rounded-xl border border-gray-200 p-4 space-y-3 bg-gray-50/50"
               >
                 {medications.length > 1 && (
                   <button
                     type="button"
                     onClick={() => removeMedication(med.id)}
-                    className="absolute top-3 right-3 text-gray-400 hover:text-red-500 transition-colors"
+                    className="absolute top-3 right-3 p-1.5 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 className="size-4" />
                   </button>
                 )}
 
-                <p className="text-xs font-medium text-gray-500 uppercase">
-                  Medication {index + 1}
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                  Medicine {index + 1}
                 </p>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Name</Label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Name</Label>
                     <Input
                       placeholder="e.g. Metformin"
                       value={med.name}
-                      onChange={(e) =>
-                        updateMedication(med.id, "name", e.target.value)
-                      }
-                      required
+                      onChange={(e) => updateMedication(med.id, "name", e.target.value)}
+                      className="h-9"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Dose</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Dose</Label>
                     <Input
                       placeholder="e.g. 500mg"
                       value={med.dose}
-                      onChange={(e) =>
-                        updateMedication(med.id, "dose", e.target.value)
-                      }
+                      onChange={(e) => updateMedication(med.id, "dose", e.target.value)}
+                      className="h-9"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>Frequency</Label>
-                    <Select
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Frequency</Label>
+                    <select
                       value={med.frequency}
-                      onValueChange={(value) =>
-                        updateMedication(med.id, "frequency", value ?? "")
-                      }
+                      onChange={(e) => updateMedication(med.id, "frequency", e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="once daily">Once daily</SelectItem>
-                        <SelectItem value="twice daily">Twice daily</SelectItem>
-                        <SelectItem value="three times daily">
-                          Three times daily
-                        </SelectItem>
-                        <SelectItem value="once at night">
-                          Once at night
-                        </SelectItem>
-                        <SelectItem value="as needed">As needed</SelectItem>
-                      </SelectContent>
-                    </Select>
+                      <option value="once daily">Once daily</option>
+                      <option value="twice daily">Twice daily</option>
+                      <option value="three times daily">Three times daily</option>
+                      <option value="once at night">Once at night</option>
+                      <option value="as needed">As needed</option>
+                    </select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Duration (days)</Label>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Duration (days)</Label>
                     <Input
                       type="number"
-                      placeholder="7"
+                      placeholder="30"
                       min="1"
                       value={med.durationDays}
-                      onChange={(e) =>
-                        updateMedication(med.id, "durationDays", e.target.value)
-                      }
+                      onChange={(e) => updateMedication(med.id, "durationDays", e.target.value)}
+                      className="h-9"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label>Food Instruction</Label>
-                    <Select
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Food Instruction</Label>
+                    <select
                       value={med.foodInstruction}
-                      onValueChange={(value) =>
-                        updateMedication(med.id, "foodInstruction", value ?? "")
-                      }
+                      onChange={(e) => updateMedication(med.id, "foodInstruction", e.target.value)}
+                      className="flex h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="before food">Before food</SelectItem>
-                        <SelectItem value="after food">After food</SelectItem>
-                        <SelectItem value="with food">With food</SelectItem>
-                        <SelectItem value="empty stomach">
-                          Empty stomach
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                      <option value="before food">Before food</option>
+                      <option value="after food">After food</option>
+                      <option value="with food">With food</option>
+                      <option value="empty stomach">Empty stomach</option>
+                    </select>
                   </div>
                 </div>
               </div>
@@ -299,7 +287,7 @@ function PrescriptionForm() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-3 pb-6">
           <Button
             type="button"
             variant="outline"
@@ -308,8 +296,19 @@ function PrescriptionForm() {
           >
             Cancel
           </Button>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? "Creating..." : "Create Prescription"}
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="bg-green-600 hover:bg-green-700 min-w-[160px]"
+          >
+            {submitting ? (
+              <span className="flex items-center gap-2">
+                <Loader2 className="size-4 animate-spin" />
+                Creating...
+              </span>
+            ) : (
+              "Create Prescription"
+            )}
           </Button>
         </div>
       </form>

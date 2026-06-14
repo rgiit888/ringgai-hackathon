@@ -49,15 +49,15 @@ Rules:
 
 Return ONLY the JSON array, no other text.`;
 
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-api-key": process.env.ANTHROPIC_API_KEY!,
-      "anthropic-version": "2023-06-01",
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
+      model: "gpt-4o-mini",
+      temperature: 0.2,
       max_tokens: 1024,
       messages: [{ role: "user", content: prompt }],
     }),
@@ -69,7 +69,7 @@ Return ONLY the JSON array, no other text.`;
   }
 
   const data = await response.json();
-  const text = data.content[0]?.text || "[]";
+  const text = data.choices?.[0]?.message?.content || "[]";
 
   try {
     const jsonMatch = text.match(/\[[\s\S]*\]/);

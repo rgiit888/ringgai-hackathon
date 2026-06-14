@@ -18,7 +18,7 @@ export async function initiateFollowUpCall(params: InitiateCallParams) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "X-API-KEY": RINGG_KEY!,
+      "x-api-key": RINGG_KEY!,
     },
     body: JSON.stringify({
       name: params.patient.name,

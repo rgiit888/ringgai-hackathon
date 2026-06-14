@@ -65,11 +65,14 @@ export async function POST(request: Request) {
         doctor: { name: prescription.doctor.name },
       });
 
+      const callId =
+        ringgResponse.data?.call_id || ringgResponse.call_id || ringgResponse.id;
+
       await db.followUpCall.update({
         where: { id: call.id },
         data: {
           status: "initiated",
-          ringgCallId: ringgResponse.call_id || ringgResponse.id,
+          ringgCallId: callId,
         },
       });
 
