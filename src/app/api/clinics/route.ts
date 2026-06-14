@@ -8,6 +8,10 @@ export async function GET() {
     return Response.json(clinics);
   } catch (e) {
     const err = e as Error;
-    return Response.json({ error: err.message, name: err.name, stack: err.stack?.slice(0, 500) }, { status: 500 });
+    return Response.json({
+      error: err.message,
+      name: err.name,
+      dbUrl: process.env.DATABASE_URL ? `set (${process.env.DATABASE_URL.slice(0, 30)}...)` : "NOT SET",
+    }, { status: 500 });
   }
 }
