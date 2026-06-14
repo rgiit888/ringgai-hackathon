@@ -88,11 +88,21 @@ export async function POST() {
         },
       });
 
-      // Extract signals
+      // Extract signals + summary
       const prescription = call.patient.prescriptions[0];
       if (prescription && transcript) {
-        const signals = await extractSignals(transcript, prescription.medications);
-        for (const signal of signals) {
+        const analysis = await extractSignals(transcript, prescription.medications);
+
+        // Save summary and next steps
+        await db.followUpCall.update({
+          where: { id: call.id },
+          data: {
+            summary: analysis.summary || null,
+            nextSteps: analysis.nextSteps.length > 0 ? JSON.stringify(analysis.nextSteps) : null,
+          },
+        });
+
+        for (const signal of analysis.signals) {
           await db.signal.create({
             data: {
               followUpCallId: call.id,
@@ -114,7 +124,7 @@ export async function POST() {
             });
           }
         }
-        results.push({ id: call.id, status: "synced", signals: signals.length });
+        results.push({ id: call.id, status: "synced", signals: analysis.signals.length });
       } else {
         results.push({ id: call.id, status: "synced", signals: 0 });
       }

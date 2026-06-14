@@ -87,6 +87,8 @@ model FollowUpCall {
   status       String    @default("pending")
   ringgCallId  String?   @unique
   transcript   String?
+  summary      String?
+  nextSteps    String?
   audioUrl     String?
   duration     Int?
   createdAt    DateTime  @default(now())

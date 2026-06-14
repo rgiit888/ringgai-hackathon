@@ -2,17 +2,18 @@ import { db } from "@/lib/db";
 
 export async function POST(request: Request) {
   const body = await request.json();
-  const { patient_phone, slot, type, reschedule_of } = body;
+  const { patient_phone, phone, slot, type, reason, reschedule_of } = body;
+  const patientPhone = patient_phone || phone;
 
-  if (!patient_phone || !slot) {
+  if (!patientPhone || !slot) {
     return Response.json(
-      { status: "error", message: "patient_phone and slot are required" },
+      { status: "error", message: "phone and slot are required" },
       { status: 400 }
     );
   }
 
   const patient = await db.patient.findFirst({
-    where: { phone: patient_phone },
+    where: { phone: patientPhone },
   });
 
   if (!patient) {
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
       slot: new Date(slot),
       status: "booked",
       source: "inbound_call",
-      notes: type || "follow_up",
+      notes: reason || type || "follow_up",
     },
   });
 

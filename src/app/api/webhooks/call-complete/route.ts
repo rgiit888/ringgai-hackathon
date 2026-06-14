@@ -52,12 +52,12 @@ export async function POST(request: Request) {
       });
 
       if (prescription) {
-        const signals = await extractSignals(
+        const analysis = await extractSignals(
           typeof transcript === "string" ? transcript : JSON.stringify(transcript),
           prescription.medications
         );
 
-        for (const signal of signals) {
+        for (const signal of analysis.signals) {
           await db.signal.create({
             data: {
               inboundCallId: inboundCall.id,
@@ -117,12 +117,23 @@ export async function POST(request: Request) {
 
   const prescription = followUpCall.patient.prescriptions[0];
   if (prescription && transcript) {
-    const signals = await extractSignals(
+    const analysis = await extractSignals(
       transcript,
       prescription.medications
     );
 
-    for (const signal of signals) {
+    // Save summary and next steps
+    if (analysis.summary || analysis.nextSteps.length > 0) {
+      await db.followUpCall.update({
+        where: { id: followUpCall.id },
+        data: {
+          summary: analysis.summary || null,
+          nextSteps: analysis.nextSteps.length > 0 ? JSON.stringify(analysis.nextSteps) : null,
+        },
+      });
+    }
+
+    for (const signal of analysis.signals) {
       await db.signal.create({
         data: {
           followUpCallId: followUpCall.id,

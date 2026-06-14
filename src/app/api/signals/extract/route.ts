@@ -57,9 +57,20 @@ export async function POST(request: Request) {
     return Response.json({ error: "No transcript available" }, { status: 400 });
   }
 
-  const signals = await extractSignals(transcript, medications);
+  const analysis = await extractSignals(transcript, medications);
 
-  for (const signal of signals) {
+  // Save summary/nextSteps if it's a follow-up call
+  if (callType !== "inbound" && (analysis.summary || analysis.nextSteps.length > 0)) {
+    await db.followUpCall.update({
+      where: { id: callId },
+      data: {
+        summary: analysis.summary || null,
+        nextSteps: analysis.nextSteps.length > 0 ? JSON.stringify(analysis.nextSteps) : null,
+      },
+    });
+  }
+
+  for (const signal of analysis.signals) {
     const data: Record<string, unknown> = {
       type: signal.type,
       status: signal.status,
@@ -87,5 +98,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return Response.json({ extracted: signals.length, signals });
+  return Response.json({ extracted: analysis.signals.length, signals: analysis.signals, summary: analysis.summary, nextSteps: analysis.nextSteps });
 }

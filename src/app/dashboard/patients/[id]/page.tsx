@@ -214,64 +214,98 @@ export default async function PatientDetailPage({
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {patient.followUpCalls.map((call) => (
-                    <div
-                      key={call.id}
-                      className="rounded-lg border border-gray-100 p-3 hover:border-gray-200 transition-colors"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <Clock className="size-3.5 text-gray-400" />
-                          <span className="text-sm font-medium text-gray-700">
-                            {new Date(call.scheduledFor).toLocaleDateString("en-IN", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            })}{" "}
-                            {new Date(call.scheduledFor).toLocaleTimeString("en-IN", {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                          <StatusBadge status={call.status} />
+                  {patient.followUpCalls.map((call) => {
+                    const nextSteps: string[] = call.nextSteps
+                      ? (() => { try { return JSON.parse(call.nextSteps); } catch { return []; } })()
+                      : [];
+
+                    return (
+                      <div
+                        key={call.id}
+                        className="rounded-lg border border-gray-100 p-3 hover:border-gray-200 transition-colors"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <Clock className="size-3.5 text-gray-400" />
+                            <span className="text-sm font-medium text-gray-700">
+                              {new Date(call.scheduledFor).toLocaleDateString("en-IN", {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}{" "}
+                              {new Date(call.scheduledFor).toLocaleTimeString("en-IN", {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                            <StatusBadge status={call.status} />
+                          </div>
+                          {call.duration && (
+                            <span className="text-xs text-gray-500">
+                              {Math.floor(call.duration / 60)}:{String(call.duration % 60).padStart(2, "0")}
+                            </span>
+                          )}
                         </div>
-                        {call.duration && (
-                          <span className="text-xs text-gray-500">
-                            {Math.floor(call.duration / 60)}:{String(call.duration % 60).padStart(2, "0")}
-                          </span>
+
+                        {call.summary && (
+                          <div className="mt-2.5 pl-5">
+                            <div className="rounded-lg bg-blue-50 border border-blue-100 p-2.5">
+                              <p className="text-xs font-semibold text-blue-800 mb-1 flex items-center gap-1.5">
+                                <MessageSquare className="size-3" />
+                                Summary
+                              </p>
+                              <p className="text-xs text-blue-900 leading-relaxed">{call.summary}</p>
+                            </div>
+                          </div>
+                        )}
+
+                        {nextSteps.length > 0 && (
+                          <div className="mt-2 pl-5">
+                            <div className="rounded-lg bg-amber-50 border border-amber-100 p-2.5">
+                              <p className="text-xs font-semibold text-amber-800 mb-1">Next Steps</p>
+                              <ul className="space-y-0.5">
+                                {nextSteps.map((step: string, i: number) => (
+                                  <li key={i} className="text-xs text-amber-900 flex items-start gap-1.5">
+                                    <span className="text-amber-500 mt-0.5">&#8226;</span>
+                                    {step}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+
+                        {call.signals.length > 0 && (
+                          <div className="mt-2.5 pl-5 space-y-1.5">
+                            {call.signals.map((signal) => (
+                              <div key={signal.id} className="flex items-start gap-2">
+                                <SignalBadge type={signal.type} status={signal.status} />
+                                {signal.medicationName && (
+                                  <span className="text-xs font-medium text-gray-600">
+                                    {signal.medicationName}:
+                                  </span>
+                                )}
+                                <span className="text-xs text-gray-500 italic">
+                                  &ldquo;{signal.evidenceQuote}&rdquo;
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {call.transcript && (
+                          <details className="mt-2 pl-5">
+                            <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
+                              View transcript
+                            </summary>
+                            <pre className="mt-2 text-xs text-gray-600 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap max-h-40 overflow-y-auto">
+                              {call.transcript}
+                            </pre>
+                          </details>
                         )}
                       </div>
-
-                      {call.signals.length > 0 && (
-                        <div className="mt-2.5 pl-5 space-y-1.5">
-                          {call.signals.map((signal) => (
-                            <div key={signal.id} className="flex items-start gap-2">
-                              <SignalBadge type={signal.type} status={signal.status} />
-                              {signal.medicationName && (
-                                <span className="text-xs font-medium text-gray-600">
-                                  {signal.medicationName}:
-                                </span>
-                              )}
-                              <span className="text-xs text-gray-500 italic">
-                                &ldquo;{signal.evidenceQuote}&rdquo;
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {call.transcript && (
-                        <details className="mt-2 pl-5">
-                          <summary className="text-xs text-gray-400 cursor-pointer hover:text-gray-600">
-                            View transcript
-                          </summary>
-                          <pre className="mt-2 text-xs text-gray-600 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap max-h-40 overflow-y-auto">
-                            {call.transcript}
-                          </pre>
-                        </details>
-                      )}
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>

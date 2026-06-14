@@ -21,6 +21,8 @@ interface FollowUpCall {
   ringgCallId: string | null;
   status: string;
   transcript: string | null;
+  summary: string | null;
+  nextSteps: string | null;
   duration: number | null;
   scheduledFor: string;
   completedAt: string | null;
@@ -202,68 +204,92 @@ export default function CallsPage() {
             </div>
           ) : (
             <div className="space-y-2.5">
-              {followUpCalls.map((call) => (
-                <div
-                  key={call.id}
-                  className="rounded-xl border border-gray-100 p-4 hover:border-gray-200 transition-colors"
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="size-9 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                        <PhoneOutgoing className="size-4 text-blue-600" />
-                      </div>
-                      <div>
-                        <Link
-                          href={`/dashboard/patients/${call.patientId}`}
-                          className="font-medium text-sm text-gray-900 hover:text-green-700 transition-colors"
-                        >
-                          {call.patient.name}
-                        </Link>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <Clock className="size-3 text-gray-400" />
-                          <span className="text-xs text-gray-500">
-                            {new Date(call.scheduledFor).toLocaleString("en-IN", {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            })}
-                          </span>
-                          {call.duration && (
-                            <span className="text-xs text-gray-400">
-                              · {Math.floor(call.duration / 60)}:{String(call.duration % 60).padStart(2, "0")}
+              {followUpCalls.map((call) => {
+                const nextSteps: string[] = call.nextSteps
+                  ? (() => { try { return JSON.parse(call.nextSteps); } catch { return []; } })()
+                  : [];
+
+                return (
+                  <div
+                    key={call.id}
+                    className="rounded-xl border border-gray-100 p-4 hover:border-gray-200 transition-colors"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="size-9 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                          <PhoneOutgoing className="size-4 text-blue-600" />
+                        </div>
+                        <div>
+                          <Link
+                            href={`/dashboard/patients/${call.patientId}`}
+                            className="font-medium text-sm text-gray-900 hover:text-green-700 transition-colors"
+                          >
+                            {call.patient.name}
+                          </Link>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <Clock className="size-3 text-gray-400" />
+                            <span className="text-xs text-gray-500">
+                              {new Date(call.scheduledFor).toLocaleString("en-IN", {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              })}
                             </span>
-                          )}
+                            {call.duration && (
+                              <span className="text-xs text-gray-400">
+                                · {Math.floor(call.duration / 60)}:{String(call.duration % 60).padStart(2, "0")}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
+                      <div className="flex items-center gap-2">
+                        {call.transcript && (
+                          <MessageSquare className="size-3.5 text-gray-400" />
+                        )}
+                        <StatusBadge status={call.status} />
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      {call.transcript && (
-                        <MessageSquare className="size-3.5 text-gray-400" />
-                      )}
-                      <StatusBadge status={call.status} />
-                    </div>
-                  </div>
 
-                  {call.signals.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mt-3 pl-12">
-                      {call.signals.map((s) => (
-                        <Badge
-                          key={s.id}
-                          variant="outline"
-                          className={`text-[10px] ${
-                            s.status === "alert"
-                              ? "border-red-200 text-red-700 bg-red-50"
-                              : s.status === "watch"
-                              ? "border-yellow-200 text-yellow-700 bg-yellow-50"
-                              : "border-green-200 text-green-700 bg-green-50"
-                          }`}
-                        >
-                          {s.type}{s.medicationName ? `: ${s.medicationName}` : ""}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
+                    {call.summary && (
+                      <div className="mt-3 pl-12">
+                        <p className="text-xs text-gray-700 bg-blue-50 border border-blue-100 rounded-lg px-3 py-2 leading-relaxed">
+                          <span className="font-semibold text-blue-800">Summary: </span>
+                          {call.summary}
+                        </p>
+                      </div>
+                    )}
+
+                    {nextSteps.length > 0 && (
+                      <div className="mt-2 pl-12">
+                        <div className="text-xs bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                          <span className="font-semibold text-amber-800">Next steps: </span>
+                          <span className="text-amber-900">{nextSteps.join(" · ")}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {call.signals.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mt-2.5 pl-12">
+                        {call.signals.map((s) => (
+                          <Badge
+                            key={s.id}
+                            variant="outline"
+                            className={`text-[10px] ${
+                              s.status === "alert"
+                                ? "border-red-200 text-red-700 bg-red-50"
+                                : s.status === "watch"
+                                ? "border-yellow-200 text-yellow-700 bg-yellow-50"
+                                : "border-green-200 text-green-700 bg-green-50"
+                            }`}
+                          >
+                            {s.type}{s.medicationName ? `: ${s.medicationName}` : ""}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>
