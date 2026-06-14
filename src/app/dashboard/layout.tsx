@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, Calendar, Phone, Menu, X } from "lucide-react";
+import { Users, Calendar, Phone, Settings, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const navItems = [
   { href: "/dashboard", label: "Patients", icon: Users },
   { href: "/dashboard/appointments", label: "Appointments", icon: Calendar },
   { href: "/dashboard/calls", label: "Calls", icon: Phone },
+  { href: "/dashboard/setup", label: "Ringg Setup", icon: Settings },
 ];
 
 export default function DashboardLayout({

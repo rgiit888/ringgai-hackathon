@@ -1,12 +1,28 @@
 import { db } from "@/lib/db";
 import { extractSignals } from "@/lib/signals";
 
+function flattenTranscript(transcript: unknown): string {
+  if (typeof transcript === "string") return transcript;
+  if (Array.isArray(transcript)) {
+    return transcript
+      .map((turn) => {
+        if (turn.bot) return `Agent: ${turn.bot}`;
+        if (turn.user) return `Patient: ${turn.user}`;
+        if (turn.role && turn.content) return `${turn.role}: ${turn.content}`;
+        return JSON.stringify(turn);
+      })
+      .join("\n");
+  }
+  return JSON.stringify(transcript);
+}
+
 export async function POST(request: Request) {
   const payload = await request.json();
 
   const callId = payload.call_id || payload.id;
-  const transcript = payload.transcript || payload.conversation_transcript || "";
-  const audioUrl = payload.audio_recording || payload.audio_url || null;
+  const rawTranscript = payload.transcript || payload.conversation_transcript || "";
+  const transcript = flattenTranscript(rawTranscript);
+  const audioUrl = payload.recording_url || payload.audio_recording || null;
   const duration = payload.call_duration || payload.duration || null;
   const callType = payload.call_type || "outbound";
 
@@ -22,7 +38,7 @@ export async function POST(request: Request) {
         patientId: patient?.id || null,
         ringgCallId: callId,
         fromNumber,
-        transcript: typeof transcript === "string" ? transcript : JSON.stringify(transcript),
+        transcript,
         intent: payload.intent || null,
         resolution: "pending",
       },
@@ -92,7 +108,7 @@ export async function POST(request: Request) {
     where: { id: followUpCall.id },
     data: {
       status: "completed",
-      transcript: typeof transcript === "string" ? transcript : JSON.stringify(transcript),
+      transcript,
       audioUrl,
       duration,
       completedAt: new Date(),
@@ -102,7 +118,7 @@ export async function POST(request: Request) {
   const prescription = followUpCall.patient.prescriptions[0];
   if (prescription && transcript) {
     const signals = await extractSignals(
-      typeof transcript === "string" ? transcript : JSON.stringify(transcript),
+      transcript,
       prescription.medications
     );
 
